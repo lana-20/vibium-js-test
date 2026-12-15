@@ -27,7 +27,7 @@ export function getHooks(): RunnerHooks {
   }
 
   throw new Error(
-    'vibium-test-js: Could not detect Vitest or Jest. ' +
+    'vibium-js-test: Could not detect Vitest or Jest. ' +
     'Make sure the setup file is loaded via setupFiles in your runner config.'
   );
 }

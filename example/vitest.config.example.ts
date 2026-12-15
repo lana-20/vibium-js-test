@@ -2,7 +2,7 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
-    setupFiles: ['vibium-test-js/vitest.setup'],
+    setupFiles: ['vibium-js-test/vitest.setup'],
     testTimeout: 60_000,
     pool: 'forks',
     poolOptions: {

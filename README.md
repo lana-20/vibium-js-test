@@ -52,8 +52,26 @@ A live shadow DOM demo with two `<my-paragraph>` custom elements using open shad
 ## Installation
 
 ```sh
-npm install vibium-js-test vibium
+npm install -D github:lana-20/vibium-js-test vibium@26.5.31
 ```
+
+The package is installed from GitHub; it is not on npm. It needs Vibium 26.5.x: newer Vibium releases change `find()` and the recording API.
+
+For typed matchers, add the setup file for your runner to `tsconfig.json`:
+
+```json
+{
+  "compilerOptions": {
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "types": ["vibium-js-test/vitest.setup"]
+  }
+}
+```
+
+Use `vibium-js-test/jest.setup` for Jest.
 
 ## Quick start
 
@@ -90,21 +108,29 @@ import { test } from 'vibium-js-test';
 import { expect } from 'vitest';
 
 test('successful login navigates to dashboard', async ({ page }) => {
-  await page.go('/login');
+  await page.go('https://example.com/login');
   await page.find({ label: 'Email' }).fill('user@example.com');
   await page.find({ label: 'Password' }).fill('secret');
   await page.find({ text: 'Sign in' }).click();
+  await page.waitUntil.url('/dashboard');
   await expect(page).toHaveURL('/dashboard');
 });
 ```
 
 ### Jest
 
+```sh
+npm install -D jest ts-jest ts-node @jest/globals
+NODE_OPTIONS=--experimental-vm-modules npx jest
+```
+
+The flag is required: `vibium.config.ts` is loaded with a dynamic `import()`, which Jest blocks without it. Node 22.18 or later can load the `.ts` config; on older versions, use `vibium.config.mjs`.
+
 ```ts
 // jest.config.ts
 export default {
   preset: 'ts-jest',
-  setupFilesAfterFramework: ['vibium-js-test/jest.setup'],
+  setupFilesAfterEnv: ['vibium-js-test/jest.setup'],
   testTimeout: 60_000,
 };
 ```
@@ -115,10 +141,11 @@ import { test } from 'vibium-js-test';
 import { expect } from '@jest/globals';
 
 test('successful login navigates to dashboard', async ({ page }) => {
-  await page.go('/login');
+  await page.go('https://example.com/login');
   await page.find({ label: 'Email' }).fill('user@example.com');
   await page.find({ label: 'Password' }).fill('secret');
   await page.find({ text: 'Sign in' }).click();
+  await page.waitUntil.url('/dashboard');
   await expect(page).toHaveURL('/dashboard');
 });
 ```
@@ -145,7 +172,7 @@ test('example', async ({ page, context, browser }) => {
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `baseURL` | `string` | — | URL navigated to before each test |
+| `baseURL` | `string` | — | URL opened before each test. `page.go()` still needs a full URL |
 | `headless` | `boolean` | `true` | Run browser without a window |
 | `timeout` | `number` | `30000` | Default element wait timeout (ms) |
 | `retries` | `number` | `1` | Max retries on hard failures (capped at 2) |
@@ -169,6 +196,8 @@ Register once in your setup file (`vitest.setup.ts` / `jest.setup.ts`), then use
 | `toHaveURL(string \| RegExp)` | `Page` | Current URL contains or matches |
 | `toHaveTitle(string \| RegExp)` | `Page` | Page title contains or matches |
 | `toHaveCount(n)` | `Element[]` | Array has exactly n elements |
+
+Matchers check once and do not wait. After a click that navigates, call `page.waitUntil.url()` first.
 
 ```ts
 const btn = await page.find('#submit');
@@ -195,7 +224,7 @@ class LoginPage extends PageObject {
 
 test('wrong password shows error', async ({ page }) => {
   const login = new LoginPage(page);
-  await page.go('/login');
+  await page.go('https://example.com/login');
   await (await login.emailInput()).fill('user@example.com');
   await (await login.passwordInput()).fill('wrong');
   await (await login.submitBtn()).click();
@@ -233,7 +262,7 @@ export default defineConfig({
 import { test } from 'vibium-js-test';
 
 test.sync('cart total updates after removal', ({ page }) => {
-  page.go('/cart');
+  page.go('https://example.com/cart');
   page.find({ text: 'Remove Widget' }).click();
   const total = page.find('[data-testid=cart-total]').text();
   if (total.includes('Widget')) throw new Error(`Unexpected: ${total}`);
@@ -246,18 +275,19 @@ Save state once, restore it in all tests:
 
 ```ts
 // auth.setup.ts (run once before the suite)
-import { Browser } from 'vibium';
+import { writeFileSync } from 'node:fs';
+import { browser } from 'vibium';
 
-const browser = new Browser();
-await browser.start({ headless: true });
-const ctx = await browser.newContext();
+const bro = await browser.start({ headless: true });
+const ctx = await bro.newContext();
 const page = await ctx.newPage();
 await page.go('https://example.com/login');
 await page.find({ label: 'Email' }).fill('user@example.com');
 await page.find({ label: 'Password' }).fill('secret');
 await page.find({ text: 'Sign in' }).click();
-await ctx.saveStorage('./auth.json');
-await browser.stop();
+await page.waitUntil.url('/dashboard');
+writeFileSync('./auth.json', JSON.stringify(await ctx.storage()));
+await bro.stop();
 ```
 
 ```ts
@@ -359,16 +389,12 @@ For `test.sync()`, use `pool: 'threads'` and `maxThreads` instead of `maxForks`.
 
 `tests/api-*.test.ts` verify every public method in the vibium JS bindings. 12 categories, 128 tests total. Automated via the [vibium-js-api-test](https://github.com/lana-20/vibium-js-api-test) Claude Code skill.
 
-**Requires `VIBIUM_BIN_PATH`** — no local Go binary is built in this repo. Point to the global install:
-
-```sh
-export VIBIUM_BIN_PATH=/usr/local/lib/node_modules/vibium/node_modules/@vibium/darwin-x64/bin/vibium
-```
+The `vibium` package brings its own binary, so no setup is needed. Set `VIBIUM_BIN_PATH` only to test a different build.
 
 Run all categories:
 
 ```sh
-export VIBIUM_BIN_PATH=/usr/local/lib/node_modules/vibium/node_modules/@vibium/darwin-x64/bin/vibium && for f in api-navigation api-find api-element-actions api-element-read api-wait api-evaluate api-network api-events api-page-control api-browser-context api-input api-recording; do
+for f in api-navigation api-find api-element-actions api-element-read api-wait api-evaluate api-network api-events api-page-control api-browser-context api-input api-recording; do
   echo "=== $f ===" && npx vitest run tests/$f.test.ts --reporter=verbose 2>&1
 done
 ```

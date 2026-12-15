@@ -37,7 +37,7 @@ function getTestRunner(): {
 } {
   const g = globalThis as Record<string, unknown>;
   const t = (g.test ?? g.it) as ((name: string, fn: () => Promise<void>) => void) | undefined;
-  if (!t) throw new Error('vibium-test-js: no test/it global found. Is a supported runner loaded?');
+  if (!t) throw new Error('vibium-js-test: no test/it global found. Is a supported runner loaded?');
   return {
     test: t,
     testOnly: (t as unknown as { only: typeof t }).only ?? t,
