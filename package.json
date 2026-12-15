@@ -1,5 +1,5 @@
 {
-  "name": "vibium-test-js",
+  "name": "vibium-js-test",
   "version": "0.1.0",
   "description": "Test framework built on the Vibium JS client",
   "main": "./dist/index.js",
@@ -11,11 +11,23 @@
       "require": "./dist/index.js",
       "import": "./dist/index.mjs"
     },
-    "./vitest.setup": "./vitest.setup.ts",
-    "./jest.setup": "./jest.setup.ts"
+    "./vitest.setup": {
+      "types": "./dist/vitest.setup.d.ts",
+      "require": "./dist/vitest.setup.js",
+      "import": "./dist/vitest.setup.mjs"
+    },
+    "./jest.setup": {
+      "types": "./dist/jest.setup.d.ts",
+      "require": "./dist/jest.setup.js",
+      "import": "./dist/jest.setup.mjs"
+    }
   },
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsup",
+    "prepare": "npm run build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -24,7 +36,7 @@
   },
   "license": "Apache-2.0",
   "peerDependencies": {
-    "vibium": ">=26.0.0 || file:../vibium-src/clients/javascript",
+    "vibium": "~26.5.31",
     "vitest": ">=1.0.0"
   },
   "peerDependenciesMeta": {
@@ -38,7 +50,7 @@
     "jest": "^30.3.0",
     "tsup": "^8.0.0",
     "typescript": "^5.3.0",
-    "vibium": "file:../vibium-src/clients/javascript",
+    "vibium": "26.5.31",
     "vitest": "^2.0.0"
   }
 }

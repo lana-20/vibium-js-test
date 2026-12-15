@@ -5,7 +5,7 @@
 **Platform:** macOS x86_64 (Darwin 25.3.0)  
 **Node:** v25.8.0  
 **Test runner:** Vitest 2.1.9, `pool: forks`  
-**Repro repo:** https://github.com/lana-20/vibium-test-js  
+**Repro repo:** https://github.com/lana-20/vibium-js-test  
 **Date:** 2026-05-01
 
 ---
@@ -359,7 +359,7 @@ Contains:
 
 ## Repro repository
 
-https://github.com/lana-20/vibium-test-js
+https://github.com/lana-20/vibium-js-test
 
 | File | Covers |
 |---|---|

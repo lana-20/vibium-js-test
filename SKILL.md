@@ -11,7 +11,7 @@ Tests all public methods in the vibium JS language bindings. Each category maps 
 
 All commands run from:
 ```sh
-cd /Users/lanabegunova/vibium-test-js
+cd vibium-js-test
 ```
 
 ## Categories
